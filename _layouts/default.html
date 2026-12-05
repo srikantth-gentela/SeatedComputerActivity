@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title | default: site.title }}</title>
+    <meta name="description" content="{{ page.description | default: site.description }}">
+    <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="hero-inner">
+        <div class="eyebrow">UCSD ExtraSensory · DSC 80</div>
+        <h1>{{ page.title | default: site.title }}</h1>
+        <p class="hero-lead">{{ site.description }}</p>
+        <div class="hero-meta">
+          <span>{{ site.author }}</span>
+          <span>·</span>
+          <span>377,346 recording windows · 60 participants</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="toc-wrap">
+      <nav class="toc" aria-label="Report sections">
+        <a href="#introduction">Introduction</a>
+        <a href="#data-cleaning-and-exploratory-data-analysis">EDA</a>
+        <a href="#assessment-of-missingness">Missingness</a>
+        <a href="#hypothesis-testing">Hypothesis</a>
+        <a href="#framing-a-prediction-problem">Prediction</a>
+        <a href="#baseline-model">Baseline</a>
+        <a href="#final-model">Final Model</a>
+        <a href="#fairness-analysis">Fairness</a>
+      </nav>
+    </div>
+
+    <main class="wrap" id="content">
+      {{ content }}
+    </main>
+
+    <footer class="site-footer">
+      <p>Built as a public report for DSC 80 at UC San Diego. Analysis notebook kept private.</p>
+    </footer>
+
+    <script>
+      // Wrap markdown sections for visual panels without changing required headings.
+      (function () {
+        const main = document.getElementById('content');
+        if (!main) return;
+        const nodes = Array.from(main.childNodes);
+        const sections = [];
+        let current = null;
+
+        function startSection(h2) {
+          current = document.createElement('section');
+          const id = h2.id || h2.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          current.id = id;
+          h2.id = id;
+          current.appendChild(h2);
+          sections.push(current);
+        }
+
+        nodes.forEach((node) => {
+          if (node.nodeType === 1 && node.tagName === 'H2') {
+            startSection(node);
+          } else if (current) {
+            current.appendChild(node);
+          }
+        });
+
+        main.innerHTML = '';
+        sections.forEach((section) => main.appendChild(section));
+      })();
+    </script>
+  </body>
+</html>

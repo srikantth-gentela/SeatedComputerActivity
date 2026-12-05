@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile Sensing of Everyday Computer Work — Preview</title>
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+  .preview-banner {
+    position: sticky; top: 0; z-index: 50;
+    background: #111827; color: #f9fafb;
+    text-align: center; padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="hero-inner">
+    <h1>Mobile Sensing of Everyday Computer Work (UCSD ExtraSensory)</h1>
+    <div class="hero-meta">
+      <span>Srikantth Gentela and Thaarak Sriram</span>
+      <span>·</span>
+      <span>377,346 recording windows · 60 participants</span>
+    </div>
+  </div>
+</header>
+<div class="toc-wrap">
+  <nav class="toc" aria-label="Report sections">
+    <a href="#introduction">Introduction</a>
+    <a href="#data-cleaning-and-exploratory-data-analysis">EDA</a>
+    <a href="#assessment-of-missingness">Missingness</a>
+    <a href="#hypothesis-testing">Hypothesis</a>
+    <a href="#framing-a-prediction-problem">Prediction</a>
+    <a href="#baseline-model">Baseline</a>
+    <a href="#final-model">Final Model</a>
+    <a href="#fairness-analysis">Fairness</a>
+  </nav>
+</div>
+<main class="wrap" id="content">
+<section id="introduction"><h2 id="introduction">Introduction</h2>
+<p><strong>Research question.</strong> How much does recorded phone app activity change between seated computer work and other seated activities, and how consistent is that change across people?</p>
+<p>We chose the ExtraSensory dataset because both of us are very passionate about productivity and how technology has been impacting our lives. Thaarak is a frequent listener of the Hubermann Labs podcast, 
+  where Dr.Hubermann talks about many different aspects of productivity including technology and productivity and how it can have an impact on the human brain.
+   Srikantth is a user of the screen-time app ScreenZen, which blocks apps on your phone in a way more sophisticated manner than Apple's screen-time limiters using psychological strategies. 
+   We’ve both tried to check our phones less while working. Srikanth uses ScreenZen to limit Snapchat, YouTube, Instagram, and TikTok because a quick check can turn into a stretch of scrolling.
+   Phone usage is something we have both tried to reduce significantly
+   because we saw the negative impact of it on our daily work schedules. This is why we were especially curious about the phone usage of other UCSD students during times when 
+   they are supposed to be focused on doing work. So, in order to explore this, we looked at one-minute recording windows from the <a href="https://extrasensory.ucsd.edu/">UC San Diego ExtraSensory</a> dataset. Each participant contributed many windows, 
+   so we measured rates within people and then compared those rates from person to person. We think this is a question that people, espeically students should care about because phone sensors are already collecting these 
+   signals in everyday life. If app activity are able to reliably categorize computer work, context-aware systems could adapt without asking users to label every minute.</p>
+   <p>Dataset citation. Vaizman, Y., Ellis, K., &amp; Lanckriet, G. (2017). Recognizing Detailed Human Context In-the-Wild from Smartphones and Smartwatches. <em>IEEE Pervasive Computing, 16</em>(4), 62–74. <a href="https://doi.org/10.1109/MPRV.2017.3971131">Original paper</a></p>
+<p>The cleaned comparison sample used for exploration and hypothesis testing includes 26 participants with usable app-state readings in both seated conditions. 
+  The full archive has 377,346 windows from 60 participants.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Participant ID</td>
+<td>Pairs the two conditions within a person</td>
+</tr>
+<tr>
+<td><code>label:SITTING</code></td>
+<td>Keeps the analysis in seated windows</td>
+</tr>
+<tr>
+<td><code>label:COMPUTER_WORK</code></td>
+<td>Separates computer work (1) from other seated activity (0)</td>
+</tr>
+<tr>
+<td><code>discrete:app_state:is_active</code></td>
+<td>Whether the recorded app state is active</td>
+</tr>
+<tr>
+<td><code>discrete:app_state:missing</code></td>
+<td>Whether the app state was unavailable</td>
+</tr>
+<tr>
+<td><code>raw_acc:magnitude_stats:mean</code></td>
+<td>Mean phone acceleration magnitude</td>
+</tr>
+<tr>
+<td><code>discrete:time_of_day:between9and15</code></td>
+<td>Indicator for the 09:00–15:00 time band</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="data-cleaning-and-exploratory-data-analysis"><h2 id="data-cleaning-and-exploratory-data-analysis">Data Cleaning and Exploratory Data Analysis</h2>
+<h3>Cleaning</h3>
+<p>We keep seated windows with an explicit computer-work label of 0 or 1. An unknown activity label leaves the comparison group unknown, so those rows are excluded from the seated comparison. A numeric app-active value counts as usable only when <code>discrete:app_state:missing</code> is 0.</p>
+<p>There is one important detail that we realized during the data-generating process: many rows flagged as missing still store a numeric 0 in the app-active column.
+   Treating those zeros as real “inactive” readings would invent data. Applying the missing-state flag removes 41,292 seated windows and leaves 
+   26 participants with usable windows in both conditions. Those 26 people are the ones that we ended up doing an analysis on.</p>
+<p>Head of the cleaned comparison table:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Participant</th>
+<th>Seated condition</th>
+<th style="text-align: right;">App active</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Other seated activity</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Other seated activity</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Other seated activity</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Other seated activity</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>Other seated activity</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<h3>Univariate view</h3>
+<p>Every one of the 26 participants contributes one coverage total and one signed change in app-active rate. Usable coverage ranges from 621 to 4,743 windows per person. 
+  The median change is −0.84 percentage points, and the largest increase is +28.79 percentage points.</p>
+<div class="figure">
+<iframe src="assets/plots/univariate-rate-change.html" width="800" height="420" frameborder="0"></iframe>
+</div>
+<p class="caption">Signed change in app-active rate (computer work minus other seated activity). Negative values mean lower app activity during computer work.</p>
+
+<h3>Bivariate view</h3>
+<p>Comparing the two rates for each person shows that app activity is lower during computer work for 19 participants and higher for 7.</p>
+<div class="figure">
+<iframe src="assets/plots/aggregate-rates.html" width="800" height="420" frameborder="0"></iframe>
+</div>
+<p class="caption">Equal-weighted participant means by seated condition. The two averages are almost the same.</p>
+<p>We thought it was really interesting how for 19 of the 26 people, the app was active less often during computer work. The average barely changed because a 
+  few larger increases offset many of those decreases. We would have thought that the app would be way more often during computer work time because people don't end up
+actually doing work for the most part because attention spans have reduced considerably for people our age.</p>
+<h3>Interesting aggregate</h3>
+<p>We first computed every person’s app-active share within each condition, then averaged those shares across the 26 participants so people with more windows don't end up dominating.</p>
+<table>
+<thead>
+<tr>
+<th>Seated condition</th>
+<th style="text-align: right;">Participants</th>
+<th style="text-align: right;">Usable windows</th>
+<th style="text-align: right;">Mean participant app-active rate (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Other seated activity</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">42,528</td>
+<td style="text-align: right;">6.54</td>
+</tr>
+<tr>
+<td>Seated computer work</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">20,223</td>
+<td style="text-align: right;">6.34</td>
+</tr>
+</tbody>
+</table>
+<p>The mean paired change is −0.20 percentage points. A few large increases offset many smaller decreases, so the average difference is tiny even though individual people can look different.</p>
+</section>
+<section id="assessment-of-missingness"><h2 id="assessment-of-missingness">Assessment of Missingness</h2>
+<h3>NMAR</h3>
+<p>One thing that could potentially be an NMAR variable is the computer-work label itself. If people are less likely to open the labeling interface while doing work on a computer, the 
+  chance that a window is unlabeled can depend on the unobserved activity. A computer-use log or timestamped diary on its own could help explain which windows were 
+  missed and could move that missingness toward MAR instead.</p>
+<p>For the recorded app-active indicator, the most obvious pattern in this seated sample looks more like missingness that depends on the observed variable: phone platform.</p>
+<h3>Missingness dependency tests</h3>
+<p>We start from seated windows with a label that we know for computer-work (104,043 windows, where 41,292 had a missing app state). Platform labels come from the ExtraSensory dataset's 
+  official partition files.</p>
+<p><strong>Test 1 · Platform (dependency found)</strong></p>
+<p><strong>Null</strong>: Mean participant missingness rates are the same on Android and iPhone.</p>
+<p><strong>Alternative</strong>: the means differ.</p>
+<p><strong>Statistic</strong>: absolute difference in mean missingness rates.</p>
+<p><strong>Result</strong>: Android mean missingness 100% (19 people), iPhone 0% (26 people), add-one permutation p ≈ 0.00010. We reject the null at α = 0.05. App-state missingness depends strongly on platform in this sample.</p>
+<div class="figure">
+<iframe src="assets/plots/missingness-platform.html" width="800" height="420" frameborder="0"></iframe>
+</div>
+<p class="caption">In the labeled seated sample, the average participant-level app-state missingness rate was 100% for Android and 0% for iPhone.</p><p>After we checked missingness by phone platform, the drop from 44 people to 26 made sense. We realized our comparison described iPhone participants who had usable readings during both seated activities.</p>
+<p><strong>Test 2 · Seated activity within a person (no dependency found)</strong></p>
+<p><strong>Null</strong>: mean within-person missingness difference between computer work and other seated activity is zero.</p>
+<p><strong>Alternative</strong>: it differs from zero.</p>
+<p><strong>Result</strong>: all 44 paired participants had identical missingness rates in both conditions, so the statistic is 0 and p = 1. We fail to reject the null. Within a person, missingness does not appear to depend on which seated activity was labeled.</p>
+<p>Of those 44 people, 18 Android participants were missing app state in both conditions. The remaining 26 iPhone participants are the complete cases used in Steps 2 and 4.</p>
+
+</section>
+<section id="hypothesis-testing"><h2 id="hypothesis-testing">Hypothesis Testing</h2>
+<p>We compared every participant’s app-active rate during seated computer work with their rate during other seated activities.</p>
+<ul>
+<li><strong>Null hypothesis:</strong> The mean within-person difference is zero.</li>
+<li><strong>Alternative hypothesis:</strong> The mean within-person difference is not zero.</li>
+<li><strong>Test statistic:</strong> Absolute value of the mean paired difference, in percentage points.</li>
+<li><strong>Procedure:</strong> Two-sided paired permutation test with 10,000 sign flips and an add-one p-value. Significance level 0.05.</li>
+<p>We compared the two rates within each person because people can have different levels of app activity to begin with. Averaging the paired differences gives each person equal weight. We took the absolute value of that average because we wanted to detect either an increase or a decrease during computer work.</p>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Paired participants</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr>
+<td>Observed mean difference</td>
+<td style="text-align: right;">−0.1976 pp</td>
+</tr>
+<tr>
+<td>Test statistic |mean difference|</td>
+<td style="text-align: right;">0.1976 pp</td>
+</tr>
+<tr>
+<td>Add-one p-value</td>
+<td style="text-align: right;">0.9122</td>
+</tr>
+</tbody>
+</table>
+<div class="figure">
+<iframe src="assets/plots/hypothesis-null.html" width="800" height="420" frameborder="0"></iframe>
+</div>
+<p class="caption">The dashed line is meant to show the observed absolute mean difference of about 0.20 percentage points. About 91% of the simulated differences were at least as large.</p>
+<p>
+At α = 0.05 we fail to reject the null. These data give little evidence of a systematic average difference in recorded app-active rates between seated computer work and other seated activity for the iPhone participants with usable readings in both conditions.
+</p>
+
+</section>
+<section id="framing-a-prediction-problem"><h2 id="framing-a-prediction-problem">Framing a Prediction Problem</h2>
+<p><strong>Prediction question.</strong> Can phone sensors identify seated computer work for a participant the model has never seen before?</p>
+<p>This is binary classification. The response is <code>label:COMPUTER_WORK</code> (1 = computer work, 0 = other seated activity). We evaluated this on seated windows
+   with an explicit label and included both Android and iPhone participants.</p>
+<p>We chose <code>label:COMPUTER_WORK</code> because it tells us whether a seated window was labeled as computer work. That is the activity we want to identify from phone measurements for people the model has never seen before.</p>
+<p>At the end of each one-minute window, we predict whether it involved computer work, assuming we already know the person was siting. The model uses only sensor 
+  measurements and time-of-day information that it has knowledge of at that point. We use activity labels to select seated windows and provide the ground truth 
+  for training and evaluation.</p>
+  <p>Because Step 3 showed app state was unavailable for Android windows in this cohort, the baseline uses two features that are available on both platforms:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raw_acc:magnitude_stats:mean</code></td>
+<td>Mean acceleration magnitude over the window</td>
+</tr>
+<tr>
+<td><code>discrete:time_of_day:between9and15</code></td>
+<td>Whether the window falls in the 09:00–15:00 band</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Metric:</strong> The primary metric that we looked at was computer-work F1, which balances precision and recall for the minority/positive class.
+   About 33.65% of eligible windows are computer work, so plain accuracy can look alright while missing the class that we actually care about. We also saw and are able to prove 
+   balanced accuracy.</p>
+<p><strong>Split:</strong> The participant-grouped split that we ended up stratifying by platform were 33 training participants and 12 held-out participants 
+  (104,043 eligible windows).</p>
+</section>
+<section id="baseline-model"><h2 id="baseline-model">Baseline Model</h2>
+<p>The baseline is logistic regression in a single scikit-learn pipeline.</p>
+<p>It uses one quantitative feature, mean phone acceleration, and one nominal feature, the yes-or-no indicator for the 09:00–15:00 time band. It uses zero ordinal features.</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Type</th>
+<th>Encoding / transform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mean acceleration</td>
+<td>Quantitative</td>
+<td>Training-median imputation, then standardization</td>
+</tr>
+<tr>
+<td>09:00–15:00 indicator</td>
+<td>Nominal binary</td>
+<td>Training-mode imputation; already coded 0/1</td>
+</tr>
+</tbody>
+</table>
+<p>Class weights are balanced because computer-work windows are less common. On the 12 held-out participants (24,710 windows):</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align: right;">F1</th>
+<th style="text-align: right;">Precision</th>
+<th style="text-align: right;">Recall</th>
+<th style="text-align: right;">Balanced accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logistic regression baseline</td>
+<td style="text-align: right;">0.478</td>
+<td style="text-align: right;">0.475</td>
+<td style="text-align: right;">0.480</td>
+<td style="text-align: right;">0.561</td>
+</tr>
+<tr>
+<td>Always predict computer work</td>
+<td style="text-align: right;">0.574</td>
+<td style="text-align: right;">0.403</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.500</td>
+</tr>
+</tbody>
+</table>
+<p>
+We decided that the baseline was a useful starting point, but its F1 is still below a very important rule of being always positive. That tells us two sensor features 
+alone are not enough for a strong detector yet.
+</p>
+
+</section>
+<section id="final-model"><h2 id="final-model">Final Model</h2>
+<h3>New features</h3>
+<p>We ended up deciding to keep the baseline inputs and then come up with three more signals available by the end of the window:</p>
+<table>
+<thead>
+<tr>
+<th>New feature</th>
+<th>Why it may help</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceleration spread</td>
+<td>75th − 25th percentile of the acceleration magnitude. Captures typical phone movement while limiting one brief jolt. A phone on a desk during computer work
+  may look different from a phone handled during other sittings.</td>
+</tr>
+<tr>
+<td>Location spread</td>
+<td>Euclidean combination of latitude and longitude standard deviations. Some seated activities happen while moving; computer work usually ends up being a seated activity.</td>
+</tr>
+<tr>
+<td>Cyclic time of day</td>
+<td>Sine and cosine of the midpoint of the reported six-hour band, so overnight wrap-around stays smooth. Work and leisure sitting can follow different schedules.</td>
+</tr>
+</tbody>
+</table>
+<h3>Model search</h3>
+<p>We compare regularized logistic regression with histogram gradient boosting, tuning hyperparameters by grouped cross-validation on the training participants only:</p>
+<ul>
+<li>Logistic regression: <code>C ∈ {0.1, 1, 10}</code></li>
+<li>HistGradientBoosting: <code>max_leaf_nodes ∈ {7, 15}</code>, <code>min_samples_leaf ∈ {100, 500}</code>, <code>learning_rate ∈ {0.05, 0.10}</code></li>
+</ul>
+<p><strong>Selected model: </strong>HistGradientBoostingClassifier with <code>{learning_rate: 0.1, max_leaf_nodes: 7, min_samples_leaf: 500}</code> and mean grouped validation F1 0.495.</p>
+<h3>Held-out improvement</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align: right;">F1</th>
+<th style="text-align: right;">Precision</th>
+<th style="text-align: right;">Recall</th>
+<th style="text-align: right;">Balanced accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logistic regression baseline</td>
+<td style="text-align: right;">0.478</td>
+<td style="text-align: right;">0.475</td>
+<td style="text-align: right;">0.480</td>
+<td style="text-align: right;">0.561</td>
+</tr>
+<tr>
+<td>Always computer work</td>
+<td style="text-align: right;">0.574</td>
+<td style="text-align: right;">0.403</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.500</td>
+</tr>
+<tr>
+<td>Final boosted model</td>
+<td style="text-align: right;">0.507</td>
+<td style="text-align: right;">0.463</td>
+<td style="text-align: right;">0.559</td>
+<td style="text-align: right;">0.561</td>
+</tr>
+</tbody>
+</table>
+<p>Final-model confusion matrix on the holdout:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Predicted other seated</th>
+<th style="text-align: right;">Predicted computer work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Actual other seated</td>
+<td style="text-align: right;">8,296</td>
+<td style="text-align: right;">6,456</td>
+</tr>
+<tr>
+<td>Actual computer work</td>
+<td style="text-align: right;">4,387</td>
+<td style="text-align: right;">5,571</td>
+</tr>
+</tbody>
+</table>
+<p>
+The final model improves computer-work F1 by about +0.029 over the baseline on the same held-out people. Recall rises while precision dips slightly. The engineered movement, location, and timing features give the model more room to separate everyday seated contexts than acceleration and one time band alone.
+</p>
+<p>Our final model caught more computer-work windows than our first model. What made us pause was that guessing “computer work” every time still scored higher on F1. That rule catches every work window and also labels every other seated window as work. Looking at both F1 and balanced accuracy helped us see that tradeoff.</p>
+
+</section>
+<section id="fairness-analysis"><h2 id="fairness-analysis">Fairness Analysis</h2>
+<p><strong>Question.</strong> Does the final model catch computer-work windows at different rates for Android and iPhone participants?</p>
+<p>We compare recall on the held-out set: five Android and seven iPhone participants.</p>
+<ul>
+<li><strong>Null hypothesis:</strong> Android and iPhone recall are equal.</li>
+<li><strong>Alternative hypothesis:</strong> Recall differs by platform.</li>
+<li><strong>Statistic:</strong> Absolute difference in platform recall (percentage points).</li>
+<li><strong>Significance level:</strong> 0.05.</li>
+<li><strong>Procedure:</strong> Exact permutation over assignments of the 12 held-out participants into groups of 5 and 7, keeping each person’s windows together.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th style="text-align: right;">Participants</th>
+<th style="text-align: right;">Work windows</th>
+<th style="text-align: right;">Work windows found</th>
+<th style="text-align: right;">Recall (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1,928</td>
+<td style="text-align: right;">1,077</td>
+<td style="text-align: right;">55.86</td>
+</tr>
+<tr>
+<td>iPhone</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">8,030</td>
+<td style="text-align: right;">4,494</td>
+<td style="text-align: right;">55.97</td>
+</tr>
+</tbody>
+</table>
+<p>Signed gap (iPhone − Android): +0.10 percentage points. Exact two-sided p = 1.0000.</p>
+<div class="figure">
+<iframe src="assets/plots/fairness-permutation.html" width="800" height="420" frameborder="0"></iframe>
+</div>
+<p class="caption">Exact permutation distribution for the absolute recall gap. The observed gap is not unusual under platform-label shuffling.</p>
+
+<p>
+We <strong>fail to reject</strong> equal recall at α = 0.05. In this held-out set, the final model does not show a meaningful Android vs iPhone disparity in catching computer-work windows. The estimate still reflects only 12 people and gives more weight to participants with more labeled computer-work windows.
+</p>
+<p>We originally started this project because we’ve both made a conscious effort to check our phones less while working. After looking at things like screen-time apps, and 
+  podcasts that educated us on the negative effects that short-form scrolling has on attention-span and dopamine, we realized how important making changes to our daily
+  work schedule was in order to increase our productivity. After all the data analysis work that we did with the UCSD ExtraSensory dataset, we noticed that 
+  the average app-active rate barely changed between computer work and other seated activities. 
+  Now we’re curious what we’d learn from a study that records when someone actually pauses their work to check their phone. There are so many variables and factors that we
+can think of that would have an impact on this. Things like time of day, amount of sleep, or even physical factors like if they went to the gym or didn't have a meal that day.</p>
+</section>
+</main>
+</body>
+</html>
