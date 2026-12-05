@@ -1,4 +1,4 @@
-# Mobile Sensing of Everyday Computer Work
+# Mobile Sensing of Everyday Computer Work (UCSD ExtraSensory)
 
 **Authors:** Srikantth Gentela and Thaarak Sriram
 

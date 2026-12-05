@@ -10,9 +10,7 @@
   <body>
     <header class="site-header">
       <div class="hero-inner">
-        <div class="eyebrow">UCSD ExtraSensory · DSC 80</div>
         <h1>{{ page.title | default: site.title }}</h1>
-        <p class="hero-lead">{{ site.description }}</p>
         <div class="hero-meta">
           <span>{{ site.author }}</span>
           <span>·</span>
@@ -37,10 +35,6 @@
     <main class="wrap" id="content">
       {{ content }}
     </main>
-
-    <footer class="site-footer">
-      <p>Built as a public report for DSC 80 at UC San Diego. Analysis notebook kept private.</p>
-    </footer>
 
     <script>
       // Wrap markdown sections for visual panels without changing required headings.
