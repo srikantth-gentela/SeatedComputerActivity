@@ -42,13 +42,13 @@ Head of the cleaned comparison table:
 
 ### Univariate view
 
-Every one of the 26 participants contributes one coverage total and one signed change in app-active rate. Usable coverage ranges from 621 to 4,743 windows per person. The median change is −0.84 percentage points, and the largest increase is +28.79 percentage points.
+Each of the 26 participants contributes one change in app-active rate. The median change is −0.84 percentage points, and the largest increase is +28.79 percentage points.
 
 <div class="figure">
 <iframe frameborder="0" height="420" src="assets/plots/univariate-rate-change.html" width="800"></iframe>
 </div>
 
-<p class="caption">Signed change in app-active rate (computer work minus other seated activity). Negative values mean lower app activity during computer work.</p>
+<p class="caption">App-active rates were lower during computer work for 19 of the 26 participants and higher for seven, compared with their rates during other seated activities.</p>
 
 ### Bivariate view
 
@@ -109,7 +109,9 @@ After we checked missingness by phone platform, the drop from 44 people to 26 ma
 
 **Alternative**: it differs from zero.
 
-**Result**: all 44 paired participants had identical missingness rates in both conditions, so the statistic is 0 and p = 1. We fail to reject the null. Within a person, missingness does not appear to depend on which seated activity was labeled.
+**Statistic**: absolute value of the mean within-person difference in missingness rates.
+
+**Result**: All 44 paired participants had identical missingness rates in both conditions. The observed statistic and every permuted statistic were zero, giving p = 1. We fail to reject the null.
 
 Of those 44 people, 18 Android participants were missing app state in both conditions. The remaining 26 iPhone participants are the complete cases used in Steps 2 and 4.
 
@@ -156,7 +158,7 @@ Because Step 3 showed app state was unavailable for Android windows in this coho
 | `raw_acc:magnitude_stats:mean` | Mean acceleration magnitude over the window |
 | `discrete:time_of_day:between9and15` | Whether the window falls in the 09:00–15:00 band |
 
-**Metric:** The primary metric that we looked at was computer-work F1, which balances precision and recall for the minority/positive class. About 33.65% of eligible windows are computer work, so plain accuracy can look alright while missing the class that we actually care about. We also saw and are able to prove balanced accuracy.
+**Metric:** The primary metric that we looked at was computer-work F1, which balances precision and recall for the minority/positive class. About 33.65% of eligible windows are computer work, so plain accuracy can look alright while missing the class that we actually care about. We also report balanced accuracy to show how well the model recognizes both classes.
 
 **Split:** The participant-grouped split that we ended up stratifying by platform were 33 training participants and 12 held-out participants (104,043 eligible windows).
 
@@ -194,7 +196,7 @@ We ended up deciding to keep the baseline inputs and then come up with three mor
 
 ### Model search
 
-We compare regularized logistic regression with histogram gradient boosting, tuning hyperparameters by grouped cross-validation on the training participants only:
+We compare regularized logistic regression with histogram gradient boosting using four cross-validation folds, keeping each training participant in one fold. We select the model with the highest mean computer-work F1 across the folds.
 
 - Logistic regression: `C ∈ {0.1, 1, 10}`
 - HistGradientBoosting: `max_leaf_nodes ∈ {7, 15}`, `min_samples_leaf ∈ {100, 500}`, `learning_rate ∈ {0.05, 0.10}`
@@ -216,7 +218,7 @@ Final-model confusion matrix on the holdout:
 | Actual other seated | 8,296 | 6,456 |
 | Actual computer work | 4,387 | 5,571 |
 
-The final model improves computer-work F1 by about +0.029 over the baseline on the same held-out people. Recall rises while precision dips slightly. The engineered movement, location, and timing features give the model more room to separate everyday seated contexts than acceleration and one time band alone.
+On the same held-out participants, computer-work F1 increased from 0.478 to 0.507. Both models rounded to 0.561 balanced accuracy. Recall rises while precision dips slightly. The engineered movement, location, and timing features give the model more room to separate everyday seated contexts than acceleration and one time band alone.
 
 Our final model caught more computer-work windows than our first model. What made us pause was that guessing “computer work” every time still scored higher on F1. That rule catches every work window and also labels every other seated window as work. Looking at both F1 and balanced accuracy helped us see that tradeoff.
 
@@ -245,6 +247,6 @@ Signed gap (iPhone − Android): +0.10 percentage points. Exact two-sided p = 1.
 
 <p class="caption">Exact permutation distribution for the absolute recall gap. The observed gap is not unusual under platform-label shuffling.</p>
 
-We **fail to reject** equal recall at α = 0.05. In this held-out set, the final model does not show a meaningful Android vs iPhone disparity in catching computer-work windows. The estimate still reflects only 12 people and gives more weight to participants with more labeled computer-work windows.
+We **fail to reject** equal recall at α = 0.05. We found no statistically detectable recall difference in this 12-person holdout. Participants with more labeled computer-work windows contributed more to the estimate.
 
 We originally started this project because we’ve both made a conscious effort to check our phones less while working. After looking at things like screen-time apps, and podcasts that educated us on the negative effects that short-form scrolling has on attention-span and dopamine, we realized how important making changes to our daily work schedule was in order to increase our productivity. After all the data analysis work that we did with the UCSD ExtraSensory dataset, we noticed that the average app-active rate barely changed between computer work and other seated activities. Now we’re curious what we’d learn from a study that records when someone actually pauses their work to check their phone. There are so many variables and factors that we can think of that would have an impact on this. Things like time of day, amount of sleep, or even physical factors like if they went to the gym or didn't have a meal that day.

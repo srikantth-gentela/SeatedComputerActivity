@@ -136,12 +136,12 @@
 </tbody>
 </table>
 <h3>Univariate view</h3>
-<p>Every one of the 26 participants contributes one coverage total and one signed change in app-active rate. Usable coverage ranges from 621 to 4,743 windows per person. 
+<p>Each of the 26 participants contributes one change in app-active rate.
   The median change is −0.84 percentage points, and the largest increase is +28.79 percentage points.</p>
 <div class="figure">
 <iframe src="assets/plots/univariate-rate-change.html" width="800" height="420" frameborder="0"></iframe>
 </div>
-<p class="caption">Signed change in app-active rate (computer work minus other seated activity). Negative values mean lower app activity during computer work.</p>
+<p class="caption">App-active rates were lower during computer work for 19 of the 26 participants and higher for seven, compared with their rates during other seated activities.</p>
 
 <h3>Bivariate view</h3>
 <p>Comparing the two rates for each person shows that app activity is lower during computer work for 19 participants and higher for 7.</p>
@@ -201,7 +201,8 @@ actually doing work for the most part because attention spans have reduced consi
 <p><strong>Test 2 · Seated activity within a person (no dependency found)</strong></p>
 <p><strong>Null</strong>: mean within-person missingness difference between computer work and other seated activity is zero.</p>
 <p><strong>Alternative</strong>: it differs from zero.</p>
-<p><strong>Result</strong>: all 44 paired participants had identical missingness rates in both conditions, so the statistic is 0 and p = 1. We fail to reject the null. Within a person, missingness does not appear to depend on which seated activity was labeled.</p>
+<p><strong>Statistic</strong>: absolute value of the mean within-person difference in missingness rates.</p>
+<p><strong>Result</strong>: All 44 paired participants had identical missingness rates in both conditions. The observed statistic and every permuted statistic were zero, giving p = 1. We fail to reject the null.</p>
 <p>Of those 44 people, 18 Android participants were missing app state in both conditions. The remaining 26 iPhone participants are the complete cases used in Steps 2 and 4.</p>
 
 </section>
@@ -277,8 +278,7 @@ At α = 0.05 we fail to reject the null. These data give little evidence of a sy
 </tbody>
 </table>
 <p><strong>Metric:</strong> The primary metric that we looked at was computer-work F1, which balances precision and recall for the minority/positive class.
-   About 33.65% of eligible windows are computer work, so plain accuracy can look alright while missing the class that we actually care about. We also saw and are able to prove 
-   balanced accuracy.</p>
+   About 33.65% of eligible windows are computer work, so plain accuracy can look alright while missing the class that we actually care about. We also report balanced accuracy to show how well the model recognizes both classes.</p>
 <p><strong>Split:</strong> The participant-grouped split that we ended up stratifying by platform were 33 training participants and 12 held-out participants 
   (104,043 eligible windows).</p>
 </section>
@@ -367,7 +367,7 @@ alone are not enough for a strong detector yet.
 </tbody>
 </table>
 <h3>Model search</h3>
-<p>We compare regularized logistic regression with histogram gradient boosting, tuning hyperparameters by grouped cross-validation on the training participants only:</p>
+<p>We compare regularized logistic regression with histogram gradient boosting using four cross-validation folds, keeping each training participant in one fold. We select the model with the highest mean computer-work F1 across the folds.</p>
 <ul>
 <li>Logistic regression: <code>C ∈ {0.1, 1, 10}</code></li>
 <li>HistGradientBoosting: <code>max_leaf_nodes ∈ {7, 15}</code>, <code>min_samples_leaf ∈ {100, 500}</code>, <code>learning_rate ∈ {0.05, 0.10}</code></li>
@@ -431,7 +431,7 @@ alone are not enough for a strong detector yet.
 </tbody>
 </table>
 <p>
-The final model improves computer-work F1 by about +0.029 over the baseline on the same held-out people. Recall rises while precision dips slightly. The engineered movement, location, and timing features give the model more room to separate everyday seated contexts than acceleration and one time band alone.
+On the same held-out participants, computer-work F1 increased from 0.478 to 0.507. Both models rounded to 0.561 balanced accuracy. Recall rises while precision dips slightly. The engineered movement, location, and timing features give the model more room to separate everyday seated contexts than acceleration and one time band alone.
 </p>
 <p>Our final model caught more computer-work windows than our first model. What made us pause was that guessing “computer work” every time still scored higher on F1. That rule catches every work window and also labels every other seated window as work. Looking at both F1 and balanced accuracy helped us see that tradeoff.</p>
 
@@ -480,7 +480,7 @@ The final model improves computer-work F1 by about +0.029 over the baseline on t
 <p class="caption">Exact permutation distribution for the absolute recall gap. The observed gap is not unusual under platform-label shuffling.</p>
 
 <p>
-We <strong>fail to reject</strong> equal recall at α = 0.05. In this held-out set, the final model does not show a meaningful Android vs iPhone disparity in catching computer-work windows. The estimate still reflects only 12 people and gives more weight to participants with more labeled computer-work windows.
+We <strong>fail to reject</strong> equal recall at α = 0.05. We found no statistically detectable recall difference in this 12-person holdout. Participants with more labeled computer-work windows contributed more to the estimate.
 </p>
 <p>We originally started this project because we’ve both made a conscious effort to check our phones less while working. After looking at things like screen-time apps, and 
   podcasts that educated us on the negative effects that short-form scrolling has on attention-span and dopamine, we realized how important making changes to our daily
