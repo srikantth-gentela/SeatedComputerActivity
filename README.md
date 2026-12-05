@@ -2,6 +2,9 @@
 
 **Authors:** Srikantth Gentela and Thaarak Sriram
 
+<!-- AI-disclosure statement: We used generative AI on the GitHub Pages website for formatting code and rendering everything on the front end. We also used a combination of lecture notes and AI to help us understand some top topics better and for research.-->
+
+
 ## Introduction
 
 **Research question.** How much does recorded phone app activity change between seated computer work and other seated activities, and how consistent is that change across people?
